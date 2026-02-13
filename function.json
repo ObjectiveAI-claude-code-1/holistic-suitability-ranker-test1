@@ -1,0 +1,535 @@
+{
+  "type": "vector.function",
+  "description": "Holistic library suitability ranker integrating fatal flaw detection, strength alignment, risk profile, opportunity cost, context weighting, and trade-off coherence into a final probability distribution. For each candidate library, produces comparative scores considering all six dimensions together.",
+  "input_schema": {
+    "type": "object",
+    "description": "Input for holistic library suitability ranking",
+    "properties": {
+      "context": {
+        "type": "string",
+        "description": "Free-text project context describing project type, constraints, priorities, team characteristics, and timeline. Examples: 'Series A fintech startup building real-time payment processing, 8 engineers, 50K TPS requirement, SOC2 compliance, shipping in 3 months' or 'Weekend hobby project, solo developer, learning focus, no performance requirements'"
+      },
+      "items": {
+        "type": "array",
+        "description": "Array of candidate libraries to evaluate and rank. Each item can be a text description or an array combining text descriptions.",
+        "minItems": 2,
+        "items": {
+          "anyOf": [
+            {
+              "type": "string",
+              "description": "Text description of a library including name, purpose, characteristics, strengths, weaknesses, maintenance status, licensing, community size, performance characteristics"
+            },
+            {
+              "type": "array",
+              "description": "Composite item combining multiple text descriptions",
+              "minItems": 1,
+              "items": {
+                "type": "string"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "required": [
+      "context",
+      "items"
+    ]
+  },
+  "input_maps": [
+    {
+      "$starlark": "input['items']"
+    },
+    {
+      "$starlark": "input['items']"
+    },
+    {
+      "$starlark": "input['items']"
+    },
+    {
+      "$starlark": "input['items']"
+    },
+    {
+      "$starlark": "input['items']"
+    },
+    {
+      "$starlark": "input['items']"
+    },
+    {
+      "$starlark": "input['items']"
+    },
+    {
+      "$starlark": "input['items']"
+    },
+    {
+      "$starlark": "input['items']"
+    }
+  ],
+  "tasks": [
+    {
+      "type": "vector.completion",
+      "map": 0,
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "FATAL FLAW DETECTION: Assess this library for disqualifying characteristics for the project."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "PROJECT: "
+            },
+            {
+              "type": "text",
+              "text": {
+                "$starlark": "input['context']"
+              }
+            },
+            {
+              "type": "text",
+              "text": "\nLIBRARY: "
+            },
+            {
+              "type": "text",
+              "text": {
+                "$starlark": "str(map)"
+              }
+            }
+          ]
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "Has fatal flaw"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "No fatal flaw"
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "scores = [output[i]['scores'][1] if i < len(output) else 0.5 for i in range(len(input['items']))]; total = sum(scores); [s / total if total > 0 else 1.0/len(scores) for s in scores]"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "map": 1,
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "STRENGTH ALIGNMENT: How well do this library's strengths match project priorities?"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "PROJECT: "
+            },
+            {
+              "type": "text",
+              "text": {
+                "$starlark": "input['context']"
+              }
+            },
+            {
+              "type": "text",
+              "text": "\nLIBRARY: "
+            },
+            {
+              "type": "text",
+              "text": {
+                "$starlark": "str(map)"
+              }
+            }
+          ]
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "Strong alignment"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Weak alignment"
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "scores = [output[i]['scores'][0] if i < len(output) else 0.5 for i in range(len(input['items']))]; total = sum(scores); [s / total if total > 0 else 1.0/len(scores) for s in scores]"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "map": 2,
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "MAINTENANCE RISK: Assess long-term viability and maintenance health of this library."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "PROJECT: "
+            },
+            {
+              "type": "text",
+              "text": {
+                "$starlark": "input['context']"
+              }
+            },
+            {
+              "type": "text",
+              "text": "\nLIBRARY: "
+            },
+            {
+              "type": "text",
+              "text": {
+                "$starlark": "str(map)"
+              }
+            }
+          ]
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "Good maintenance"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Poor maintenance"
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "scores = [output[i]['scores'][0] if i < len(output) else 0.5 for i in range(len(input['items']))]; total = sum(scores); [s / total if total > 0 else 1.0/len(scores) for s in scores]"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "map": 3,
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "SECURITY POSTURE: Evaluate security health and risk profile for this project's needs."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "PROJECT: "
+            },
+            {
+              "type": "text",
+              "text": {
+                "$starlark": "input['context']"
+              }
+            },
+            {
+              "type": "text",
+              "text": "\nLIBRARY: "
+            },
+            {
+              "type": "text",
+              "text": {
+                "$starlark": "str(map)"
+              }
+            }
+          ]
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "Strong security"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Weak security"
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "scores = [output[i]['scores'][0] if i < len(output) else 0.5 for i in range(len(input['items']))]; total = sum(scores); [s / total if total > 0 else 1.0/len(scores) for s in scores]"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "map": 4,
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "PERFORMANCE FIT: Does this library's performance meet project requirements?"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "PROJECT: "
+            },
+            {
+              "type": "text",
+              "text": {
+                "$starlark": "input['context']"
+              }
+            },
+            {
+              "type": "text",
+              "text": "\nLIBRARY: "
+            },
+            {
+              "type": "text",
+              "text": {
+                "$starlark": "str(map)"
+              }
+            }
+          ]
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "Good performance"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Poor performance"
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "scores = [output[i]['scores'][0] if i < len(output) else 0.5 for i in range(len(input['items']))]; total = sum(scores); [s / total if total > 0 else 1.0/len(scores) for s in scores]"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "map": 5,
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "ADOPTION RISK: Assess adoption barriers, learning curve, and switching costs."
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "PROJECT: "
+            },
+            {
+              "type": "text",
+              "text": {
+                "$starlark": "input['context']"
+              }
+            },
+            {
+              "type": "text",
+              "text": "\nLIBRARY: "
+            },
+            {
+              "type": "text",
+              "text": {
+                "$starlark": "str(map)"
+              }
+            }
+          ]
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "Low adoption risk"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "High adoption risk"
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "scores = [output[i]['scores'][0] if i < len(output) else 0.5 for i in range(len(input['items']))]; total = sum(scores); [s / total if total > 0 else 1.0/len(scores) for s in scores]"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "map": 6,
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "OPPORTUNITY COST: What capabilities are sacrificed by choosing this library vs. alternatives?"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "PROJECT: "
+            },
+            {
+              "type": "text",
+              "text": {
+                "$starlark": "input['context']"
+              }
+            },
+            {
+              "type": "text",
+              "text": "\nLIBRARY: "
+            },
+            {
+              "type": "text",
+              "text": {
+                "$starlark": "str(map)"
+              }
+            }
+          ]
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "Minimal cost"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Significant cost"
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "scores = [output[i]['scores'][0] if i < len(output) else 0.5 for i in range(len(input['items']))]; total = sum(scores); [s / total if total > 0 else 1.0/len(scores) for s in scores]"
+      }
+    },
+    {
+      "type": "vector.completion",
+      "map": 7,
+      "messages": [
+        {
+          "role": "system",
+          "content": [
+            {
+              "type": "text",
+              "text": "TRADE-OFF COHERENCE: Do all the trade-offs make sense for this project holistically?"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "text",
+              "text": "PROJECT: "
+            },
+            {
+              "type": "text",
+              "text": {
+                "$starlark": "input['context']"
+              }
+            },
+            {
+              "type": "text",
+              "text": "\nLIBRARY: "
+            },
+            {
+              "type": "text",
+              "text": {
+                "$starlark": "str(map)"
+              }
+            }
+          ]
+        }
+      ],
+      "responses": [
+        [
+          {
+            "type": "text",
+            "text": "Coherent"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "Incoherent"
+          }
+        ]
+      ],
+      "output": {
+        "$starlark": "scores = [output[i]['scores'][0] if i < len(output) else 0.5 for i in range(len(input['items']))]; total = sum(scores); [s / total if total > 0 else 1.0/len(scores) for s in scores]"
+      }
+    }
+  ],
+  "output_length": {
+    "$starlark": "len(input['items'])"
+  },
+  "input_split": {
+    "$starlark": "[{'items': [item], 'context': input['context']} for item in input['items']]"
+  },
+  "input_merge": {
+    "$starlark": "{'context': input[0]['context'], 'items': [sub['items'][0] for sub in input]}"
+  }
+}
